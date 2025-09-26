@@ -48,6 +48,13 @@ export const instructorType = defineType({
       type: 'string',
     },
     {
+      name: 'sortOrder',
+      title: 'Sort Order',
+      type: 'number',
+      description: 'Lower numbers appear first. If not set, instructor will appear last.',
+      initialValue: 999,
+    },
+    {
       name: 'bio',
       title: 'Bio',
       type: 'text',

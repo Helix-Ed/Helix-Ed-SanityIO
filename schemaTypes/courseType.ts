@@ -40,18 +40,20 @@ export const courseType = defineType({
         initialValue: false,
         description: 'Mark this as the featured/latest course for this subject.',
         validation: Rule =>
-          Rule.custom(async (featured, context) => {
+        Rule.custom(async (featured, context) => {
             if (!featured) return true;
             const { document, getClient } = context;
             if (!document || !document.subject) return 'Subject is required to check for featured uniqueness.';
             const client = getClient({ apiVersion: '2024-01-01' });
-            const query = `*[_type == "course" && subject == $subject && featured == true && _id != $id][0]{_id}`;
-            const params = { subject: document.subject, id: document._id };
+            const id = document._id;
+            const publishedId = id?.replace(/^drafts\./, '');
+            const query = `*[_type == "course" && subject == $subject && featured == true && !(_id in [$draftId, $publishedId])][0]{_id, slug, title}`;
+            const params = { subject: document.subject, draftId: id, publishedId };
             const existing = await client.fetch(query, params);
             return existing
-              ? 'Another course for this subject is already featured: ' + existing.slug.current
-              : true;
-          }),
+            ? 'Another course for this subject is already featured: ' + (existing.slug?.current || existing.title || existing._id)
+            : true;
+        }),
     },
     {
         name: 'instructors',
@@ -105,9 +107,19 @@ export const courseType = defineType({
       type: 'boolean',
       initialValue: true,
     },
+    {
+      name: 'refundPolicy',
+      title: 'Refund Policy',
+      type: 'string',
+      description: 'Refund policy for this course',
+    },
+    {
+      name: 'classFormat',
+      title: 'Class Format',
+      type: 'string',
+      description: 'Format of the class (e.g., online, in-person, hybrid)',
+    },
   ],
-
-  // add two fields for string refund policy and class format
   preview: {
     select: {
       title: 'slug.current', // Use the slug as the main label
