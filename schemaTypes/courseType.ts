@@ -97,6 +97,20 @@ export const courseType = defineType({
       type: 'string',
     },
     {
+      name: 'dateRange',
+      title: 'Date Range',
+      type: 'string',
+      description:
+        "Optional, e.g. 'Jun 8 – Jul 30, 2026'. When set, the course page shows this (with Class Time) instead of the full Dates text.",
+    },
+    {
+      name: 'classTime',
+      title: 'Class Time',
+      type: 'string',
+      description:
+        "Optional, e.g. '9:30–10:30 pm PST'. When set, the course page shows this instead of the full Dates text.",
+    },
+    {
       name: 'content',
       title: 'Content',
       type: 'text',
