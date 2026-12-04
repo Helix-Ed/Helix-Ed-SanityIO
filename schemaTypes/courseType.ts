@@ -119,6 +119,31 @@ export const courseType = defineType({
       type: 'string',
       description: 'Format of the class (e.g., online, in-person, hybrid)',
     },
+    defineField({
+      name: 'gradeLevel',
+      title: 'Grade Level (chip)',
+      type: 'string',
+      description: "Short chip shown on course cards and the course page, e.g. 'Grade 7+'.",
+    }),
+    defineField({
+      name: 'classCount',
+      title: 'Class Count',
+      type: 'number',
+      description: "Total number of classes, shown as a chip, e.g. 24 -> '24 classes'.",
+      validation: (rule) => rule.integer().min(1),
+    }),
+    defineField({
+      name: 'meetingDays',
+      title: 'Meeting Days',
+      type: 'string',
+      description: "Short meeting days text, e.g. 'Mon, Tue & Thu' or 'Thu & Sun'.",
+    }),
+    defineField({
+      name: 'level',
+      title: 'Level',
+      type: 'string',
+      description: "Shown in the 'Level' tile on the course page, e.g. 'AP Physics 1 / C: Mechanics'. Leave empty to hide the tile.",
+    }),
   ],
   preview: {
     select: {
