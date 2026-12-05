@@ -153,6 +153,19 @@ export const courseType = defineType({
       description: "Short meeting days text, e.g. 'Mon, Tue & Thu' or 'Thu & Sun'.",
     }),
     defineField({
+      name: 'summary',
+      title: 'Summary',
+      type: 'text',
+      rows: 2,
+      description: "One-sentence short description used on course cards and the 'About this course' intro. Wrap a few words in **double asterisks** to make them bold, e.g. 'Intro **high-school mechanics**, similar to AP Physics 1.'",
+    }),
+    defineField({
+      name: 'prerequisites',
+      title: 'Prerequisites',
+      type: 'string',
+      description: "Shown under 'Who' on the course page, e.g. 'Basic algebra recommended'. Leave empty to hide.",
+    }),
+    defineField({
       name: 'level',
       title: 'Level',
       type: 'string',

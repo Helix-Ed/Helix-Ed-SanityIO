@@ -23,6 +23,12 @@ export const instructorType = defineType({
         ),
     },
     {
+      name: 'schoolShort',
+      title: 'School (short)',
+      type: 'string',
+      description: "Short school name for team cards, e.g. 'UC Berkeley'.",
+    },
+    {
         name: 'subjects',
         title: 'Subjects',
         type: 'array',
