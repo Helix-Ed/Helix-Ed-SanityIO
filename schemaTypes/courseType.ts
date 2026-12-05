@@ -97,6 +97,20 @@ export const courseType = defineType({
       type: 'string',
     },
     {
+      name: 'dateRange',
+      title: 'Date Range',
+      type: 'string',
+      description:
+        "Optional, e.g. 'Jun 8 – Jul 30, 2026'. When set, the course page shows this (with Class Time) instead of the full Dates text.",
+    },
+    {
+      name: 'classTime',
+      title: 'Class Time',
+      type: 'string',
+      description:
+        "Optional, e.g. '9:30–10:30 pm PST'. When set, the course page shows this instead of the full Dates text.",
+    },
+    {
       name: 'content',
       title: 'Content',
       type: 'text',
@@ -119,6 +133,44 @@ export const courseType = defineType({
       type: 'string',
       description: 'Format of the class (e.g., online, in-person, hybrid)',
     },
+    defineField({
+      name: 'gradeLevel',
+      title: 'Grade Level (chip)',
+      type: 'string',
+      description: "Short chip shown on course cards and the course page, e.g. 'Grade 7+'.",
+    }),
+    defineField({
+      name: 'classCount',
+      title: 'Class Count',
+      type: 'number',
+      description: "Total number of classes, shown as a chip, e.g. 24 -> '24 classes'.",
+      validation: (rule) => rule.integer().min(1),
+    }),
+    defineField({
+      name: 'meetingDays',
+      title: 'Meeting Days',
+      type: 'string',
+      description: "Short meeting days text, e.g. 'Mon, Tue & Thu' or 'Thu & Sun'.",
+    }),
+    defineField({
+      name: 'summary',
+      title: 'Summary',
+      type: 'text',
+      rows: 2,
+      description: "One-sentence short description used on course cards and the 'About this course' intro. Wrap a few words in **double asterisks** to make them bold, e.g. 'Intro **high-school mechanics**, similar to AP Physics 1.'",
+    }),
+    defineField({
+      name: 'prerequisites',
+      title: 'Prerequisites',
+      type: 'string',
+      description: "Shown under 'Who' on the course page, e.g. 'Basic algebra recommended'. Leave empty to hide.",
+    }),
+    defineField({
+      name: 'level',
+      title: 'Level',
+      type: 'string',
+      description: "Shown in the 'Level' tile on the course page, e.g. 'AP Physics 1 / C: Mechanics'. Leave empty to hide the tile.",
+    }),
   ],
   preview: {
     select: {

@@ -12,5 +12,11 @@ export const uiCopyType = defineType({
       of: [{ type: 'string' }],
       description: 'List of featured subjects shown in the UI',
     }),
+    defineField({
+      name: 'enrollNote',
+      title: 'Enroll page note',
+      type: 'string',
+      description: "Short note shown in the Enroll page hero, e.g. 'Recordings available for two months'.",
+    }),
   ],
 });
