@@ -1,8 +1,20 @@
 import {defineField, defineType} from 'sanity'
 
+// One person on the HelixEd or BioBrawl team. The document type stays named
+// 'instructor' so existing entries and website queries keep working; the Studio
+// title says 'Team Member' because not everyone here teaches.
+//
+// A person can be an instructor/TA, hold BioBrawl roles, or both. Teaching fields
+// (school, subjects, bio) are required only for Teachers and TAs; someone who is
+// only on the BioBrawl team needs a name, image and at least one BioBrawl role.
+
+type PersonDoc = {role?: string; biobrawlRoles?: unknown[]}
+
+const teaches = (doc?: PersonDoc) => doc?.role === 'Teacher' || doc?.role === 'TA'
+
 export const instructorType = defineType({
   name: 'instructor',
-  title: 'Instructor',
+  title: 'Team Member',
   type: 'document',
   fields: [
     {
@@ -17,9 +29,7 @@ export const instructorType = defineType({
       type: 'string',
       validation: rule =>
         rule.custom((value, context) =>
-          value || (context.document as {role?: string} | undefined)?.role === 'Mascot'
-            ? true
-            : 'Required',
+          value || !teaches(context.document as PersonDoc) ? true : 'Required for Teachers and TAs',
         ),
     },
     {
@@ -35,16 +45,16 @@ export const instructorType = defineType({
         of: [{ type: 'string' }],
         validation: rule =>
           rule.custom((value, context) =>
-            (context.document as {role?: string} | undefined)?.role === 'Mascot' ||
-            (Array.isArray(value) && value.length > 0)
+            !teaches(context.document as PersonDoc) || (Array.isArray(value) && value.length > 0)
               ? true
-              : 'At least one subject is required',
+              : 'At least one subject is required for Teachers and TAs',
           ),
     },
     {
       name: 'role',
-      title: 'Role',
+      title: 'HelixEd Role',
       type: 'string',
+      description: 'Leave empty for someone who is only on the BioBrawl team.',
       options: {
         list: [
           { title: 'TA', value: 'TA' },
@@ -52,13 +62,28 @@ export const instructorType = defineType({
           { title: 'Mascot', value: 'Mascot' },
         ],
       },
-      validation: rule => rule.required(),
+      validation: rule =>
+        rule.custom((value, context) => {
+          const roles = (context.document as PersonDoc | undefined)?.biobrawlRoles
+          return value || (Array.isArray(roles) && roles.length > 0)
+            ? true
+            : 'Choose a HelixEd role, a BioBrawl role, or both'
+        }),
     },
+    defineField({
+      name: 'biobrawlRoles',
+      title: 'BioBrawl Roles',
+      type: 'array',
+      of: [{type: 'reference', to: [{type: 'biobrawlRole'}]}],
+      description:
+        "Groups this person appears in on the BioBrawl team sections of both websites. Pick an existing role, or use 'Create new' to add one.",
+      validation: (rule) => rule.unique(),
+    }),
     {
       name: 'officer',
       title: 'Officer',
       type: 'boolean',
-      initialValue: false, 
+      initialValue: false,
     },
     {
       name: 'additionalRole',
@@ -69,7 +94,7 @@ export const instructorType = defineType({
       name: 'sortOrder',
       title: 'Sort Order',
       type: 'number',
-      description: 'Lower numbers appear first. If not set, instructor will appear last.',
+      description: 'Lower numbers appear first. If not set, this person will appear last.',
       initialValue: 999,
     },
     {
@@ -78,9 +103,7 @@ export const instructorType = defineType({
       type: 'text',
       validation: rule =>
         rule.custom((value, context) =>
-          value || (context.document as {role?: string} | undefined)?.role === 'Mascot'
-            ? true
-            : 'Required',
+          value || !teaches(context.document as PersonDoc) ? true : 'Required for Teachers and TAs',
         ),
     },
     defineField({
@@ -93,27 +116,29 @@ export const instructorType = defineType({
     }),
     defineField({
       name: 'teamGroups',
-      title: 'Team Groups',
+      title: 'Team Groups (old)',
       type: 'array',
       of: [{type: 'string'}],
-      description: "Extra About-page groups this person appears in, in addition to their normal tab.",
+      description: "Replaced by 'BioBrawl Roles' above, which the websites read. Move any value here into BioBrawl Roles, then clear this field.",
       options: {
         list: [{title: 'BioBrawl Committee', value: 'biobrawlCommittee'}],
       },
+      // Shown only while a document still holds an old value, so it can be moved.
+      hidden: ({document}) => !(Array.isArray(document?.teamGroups) && document.teamGroups.length > 0),
     }),
     defineField({
       name: 'pastMember',
       title: 'Past Member',
       type: 'boolean',
       initialValue: false,
-      description: "Moves this person to the About page 'Past Members' tab and out of the current tabs.",
+      description: "Moves this person to the About page 'Past Members' tab and out of the current tabs, and off the BioBrawl team sections.",
     }),
     {
       name: 'image',
       title: 'Image',
       type: 'image',
       validation: rule => rule.required(),
-      
+
       options: {
         hotspot: true, // Enables image cropping in the Sanity Studio
       },
@@ -129,4 +154,18 @@ export const instructorType = defineType({
       ],
     },
   ],
+  preview: {
+    select: {
+      title: 'name',
+      role: 'role',
+      bb0: 'biobrawlRoles.0.title',
+      bb1: 'biobrawlRoles.1.title',
+      media: 'image',
+    },
+    prepare: ({title, role, bb0, bb1, media}) => ({
+      title,
+      subtitle: [role, bb0, bb1].filter(Boolean).join(', '),
+      media,
+    }),
+  },
 });
