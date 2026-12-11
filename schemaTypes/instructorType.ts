@@ -1,16 +1,42 @@
-import {defineField, defineType} from 'sanity'
+import {defineField, defineType, type ValidationContext} from 'sanity'
 
 // One person on the HelixEd or BioBrawl team. The document type stays named
 // 'instructor' so existing entries and website queries keep working; the Studio
 // title says 'Team Member' because not everyone here teaches.
 //
-// A person can be an instructor/TA, hold BioBrawl roles, or both. Teaching fields
-// (school, subjects, bio) are required only for Teachers and TAs; someone who is
-// only on the BioBrawl team needs a name, image and at least one BioBrawl role.
+// Roles work like filters: one 'Roles' list holds every role a person has
+// (Teacher, TA, Mascot, BioBrawl Committee, Question Writer, Web Developer, ...),
+// any number of them, and a new person starts with none. Nobody is an instructor
+// by default. Teaching fields (school, subjects, bio) are required only when the
+// list includes the 'Teacher' or 'TA' role.
+//
+// The old 'HelixEd Role' string and 'BioBrawl Roles' list are hidden but kept, so
+// websites still reading them keep working until they move to 'roles'; the
+// migration in migrations/unify-roles.mjs copies them into 'roles'.
 
-type PersonDoc = {role?: string; biobrawlRoles?: unknown[]}
+type RoleRef = {_ref?: string}
+type PersonDoc = {roles?: RoleRef[]}
 
-const teaches = (doc?: PersonDoc) => doc?.role === 'Teacher' || doc?.role === 'TA'
+const TEACHING_TITLES = ['Teacher', 'TA']
+
+// Does this person hold a teaching role? Roles are references, so the titles are
+// looked up; a missing or unpublished role simply does not count.
+async function teaches(context: ValidationContext): Promise<boolean> {
+  const ids = ((context.document as PersonDoc | undefined)?.roles ?? [])
+    .map((r) => r?._ref)
+    .filter(Boolean)
+  if (!ids.length) return false
+  const client = context.getClient({apiVersion: '2024-01-01'})
+  return client.fetch<boolean>('count(*[_id in $ids && title in $titles]) > 0', {
+    ids,
+    titles: TEACHING_TITLES,
+  })
+}
+
+const requiredForTeaching = (message: string) => async (value: unknown, context: ValidationContext) => {
+  const filled = Array.isArray(value) ? value.length > 0 : Boolean(value)
+  return filled || !(await teaches(context)) ? true : message
+}
 
 export const instructorType = defineType({
   name: 'instructor',
@@ -27,10 +53,7 @@ export const instructorType = defineType({
       name: 'school',
       title: 'School',
       type: 'string',
-      validation: rule =>
-        rule.custom((value, context) =>
-          value || !teaches(context.document as PersonDoc) ? true : 'Required for Teachers and TAs',
-        ),
+      validation: rule => rule.custom(requiredForTeaching('Required for Teachers and TAs')),
     },
     {
       name: 'schoolShort',
@@ -44,40 +67,31 @@ export const instructorType = defineType({
         type: 'array',
         of: [{ type: 'string' }],
         validation: rule =>
-          rule.custom((value, context) =>
-            !teaches(context.document as PersonDoc) || (Array.isArray(value) && value.length > 0)
-              ? true
-              : 'At least one subject is required for Teachers and TAs',
-          ),
-    },
-    {
-      name: 'role',
-      title: 'HelixEd Role',
-      type: 'string',
-      description: 'Leave empty for someone who is only on the BioBrawl team.',
-      options: {
-        list: [
-          { title: 'TA', value: 'TA' },
-          { title: 'Teacher', value: 'Teacher' },
-          { title: 'Mascot', value: 'Mascot' },
-        ],
-      },
-      validation: rule =>
-        rule.custom((value, context) => {
-          const roles = (context.document as PersonDoc | undefined)?.biobrawlRoles
-          return value || (Array.isArray(roles) && roles.length > 0)
-            ? true
-            : 'Choose a HelixEd role, a BioBrawl role, or both'
-        }),
+          rule.custom(requiredForTeaching('At least one subject is required for Teachers and TAs')),
     },
     defineField({
-      name: 'biobrawlRoles',
-      title: 'BioBrawl Roles',
+      name: 'roles',
+      title: 'Roles',
       type: 'array',
       of: [{type: 'reference', to: [{type: 'biobrawlRole'}]}],
       description:
-        "Groups this person appears in on the BioBrawl team sections of both websites. Pick an existing role, or use 'Create new' to add one.",
+        "Every role this person has, as many as apply, or none. Pick existing roles or use 'Create new'. The websites filter and group people by these.",
       validation: (rule) => rule.unique(),
+    }),
+    // Old fields, kept hidden so live websites that still read them keep working.
+    // Edit 'Roles' instead; these are cleared once both websites read 'roles'.
+    {
+      name: 'role',
+      title: 'HelixEd Role (old)',
+      type: 'string',
+      hidden: true,
+    },
+    defineField({
+      name: 'biobrawlRoles',
+      title: 'BioBrawl Roles (old)',
+      type: 'array',
+      of: [{type: 'reference', to: [{type: 'biobrawlRole'}]}],
+      hidden: true,
     }),
     {
       name: 'officer',
@@ -101,10 +115,7 @@ export const instructorType = defineType({
       name: 'bio',
       title: 'Bio',
       type: 'text',
-      validation: rule =>
-        rule.custom((value, context) =>
-          value || !teaches(context.document as PersonDoc) ? true : 'Required for Teachers and TAs',
-        ),
+      validation: rule => rule.custom(requiredForTeaching('Required for Teachers and TAs')),
     },
     defineField({
       name: 'achievements',
@@ -119,7 +130,7 @@ export const instructorType = defineType({
       title: 'Team Groups (old)',
       type: 'array',
       of: [{type: 'string'}],
-      description: "Replaced by 'BioBrawl Roles' above, which the websites read. Move any value here into BioBrawl Roles, then clear this field.",
+      description: "Replaced by 'Roles' above, which the websites read. Move any value here into Roles, then clear this field.",
       options: {
         list: [{title: 'BioBrawl Committee', value: 'biobrawlCommittee'}],
       },
@@ -157,14 +168,14 @@ export const instructorType = defineType({
   preview: {
     select: {
       title: 'name',
-      role: 'role',
-      bb0: 'biobrawlRoles.0.title',
-      bb1: 'biobrawlRoles.1.title',
+      r0: 'roles.0.title',
+      r1: 'roles.1.title',
+      r2: 'roles.2.title',
       media: 'image',
     },
-    prepare: ({title, role, bb0, bb1, media}) => ({
+    prepare: ({title, r0, r1, r2, media}) => ({
       title,
-      subtitle: [role, bb0, bb1].filter(Boolean).join(', '),
+      subtitle: [r0, r1, r2].filter(Boolean).join(', ') || 'No role',
       media,
     }),
   },
