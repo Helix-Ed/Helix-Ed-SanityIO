@@ -10,9 +10,9 @@ import {defineField, defineType, type ValidationContext} from 'sanity'
 // by default. Teaching fields (school, subjects, bio) are required only when the
 // list includes the 'Teacher' or 'TA' role.
 //
-// The old 'HelixEd Role' string and 'BioBrawl Roles' list are hidden but kept, so
-// websites still reading them keep working until they move to 'roles'; the
-// migration in migrations/unify-roles.mjs copies them into 'roles'.
+// 'Organization' (HelixEd and/or BioBrawl checkboxes) decides which website a
+// person appears on: HelixEd's About page, the BioBrawl team section, or both.
+// Neither box is required, so an unfinished entry can still be published.
 
 type RoleRef = {_ref?: string}
 type PersonDoc = {roles?: RoleRef[]}
@@ -70,6 +70,20 @@ export const instructorType = defineType({
           rule.custom(requiredForTeaching('At least one subject is required for Teachers and TAs')),
     },
     defineField({
+      name: 'orgs',
+      title: 'Organization',
+      type: 'array',
+      of: [{type: 'string'}],
+      options: {
+        list: [
+          {title: 'HelixEd', value: 'helixed'},
+          {title: 'BioBrawl', value: 'biobrawl'},
+        ],
+        layout: 'grid',
+      },
+      description: "Which website(s) show this person: HelixEd's About page, the BioBrawl team section, or both.",
+    }),
+    defineField({
       name: 'roles',
       title: 'Roles',
       type: 'array',
@@ -77,21 +91,6 @@ export const instructorType = defineType({
       description:
         "Every role this person has, as many as apply, or none. Pick existing roles or use 'Create new'. The websites filter and group people by these.",
       validation: (rule) => rule.unique(),
-    }),
-    // Old fields, kept hidden so live websites that still read them keep working.
-    // Edit 'Roles' instead; these are cleared once both websites read 'roles'.
-    {
-      name: 'role',
-      title: 'HelixEd Role (old)',
-      type: 'string',
-      hidden: true,
-    },
-    defineField({
-      name: 'biobrawlRoles',
-      title: 'BioBrawl Roles (old)',
-      type: 'array',
-      of: [{type: 'reference', to: [{type: 'biobrawlRole'}]}],
-      hidden: true,
     }),
     {
       name: 'officer',
@@ -126,23 +125,11 @@ export const instructorType = defineType({
       validation: (rule) => rule.max(3),
     }),
     defineField({
-      name: 'teamGroups',
-      title: 'Team Groups (old)',
-      type: 'array',
-      of: [{type: 'string'}],
-      description: "Replaced by 'Roles' above, which the websites read. Move any value here into Roles, then clear this field.",
-      options: {
-        list: [{title: 'BioBrawl Committee', value: 'biobrawlCommittee'}],
-      },
-      // Shown only while a document still holds an old value, so it can be moved.
-      hidden: ({document}) => !(Array.isArray(document?.teamGroups) && document.teamGroups.length > 0),
-    }),
-    defineField({
       name: 'pastMember',
       title: 'Past Member',
       type: 'boolean',
       initialValue: false,
-      description: "Moves this person to the About page 'Past Members' tab and out of the current tabs, and off the BioBrawl team sections.",
+      description: "Moves this person under the About page's 'Past Members' filter and off the BioBrawl team section.",
     }),
     {
       name: 'image',

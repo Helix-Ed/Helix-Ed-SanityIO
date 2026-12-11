@@ -4,7 +4,7 @@ import {defineField, defineType} from 'sanity'
 // 'Question Writer', 'Web Developer', and so on. Roles are documents, not a fixed
 // list, so editors add new ones from Studio (the team member's 'Roles' field has
 // 'Create new') without a code change. A person may hold any number of roles,
-// including none.
+// including none. Which website a person appears on is their 'Organization'.
 //
 // The type keeps its old name 'biobrawlRole' so existing role documents and every
 // reference to them keep working; only the Studio title changed when HelixEd and
@@ -27,11 +27,11 @@ export const biobrawlRoleType = defineType({
     }),
     defineField({
       name: 'showOnBiobrawl',
-      title: 'Show on BioBrawl site',
+      title: 'BioBrawl group',
       type: 'boolean',
       initialValue: false,
       description:
-        "Tick for BioBrawl roles (e.g. BioBrawl Committee, Question Writer). People with this role then appear in the BioBrawl site's team section, grouped under this title.",
+        "Tick for BioBrawl roles (e.g. BioBrawl Committee, Question Writer). On the BioBrawl site, people are grouped under these roles' titles; who appears there is set by each person's Organization.",
     }),
     defineField({
       name: 'sortOrder',
@@ -55,7 +55,7 @@ export const biobrawlRoleType = defineType({
     select: {title: 'title', sortOrder: 'sortOrder', bb: 'showOnBiobrawl'},
     prepare: ({title, sortOrder, bb}) => ({
       title,
-      subtitle: [`Sort order ${sortOrder ?? 999}`, bb ? 'BioBrawl site' : null].filter(Boolean).join(', '),
+      subtitle: [`Sort order ${sortOrder ?? 999}`, bb ? 'BioBrawl group' : null].filter(Boolean).join(', '),
     }),
   },
 })
