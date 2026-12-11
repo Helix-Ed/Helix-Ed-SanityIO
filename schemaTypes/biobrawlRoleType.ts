@@ -1,21 +1,37 @@
 import {defineField, defineType} from 'sanity'
 
-// A role someone can hold on the BioBrawl team, e.g. 'BioBrawl Committee',
-// 'Question Writer', 'Moderator / Judge', 'Volunteer / Staff'. Roles are documents,
-// not a fixed list, so editors can add new ones from Studio without a code change:
-// the 'BioBrawl Roles' field on a team member offers every role here, plus
-// 'Create new'. Both websites group people under these roles' titles.
+// A role a team member can hold: 'Teacher', 'TA', 'Mascot', 'BioBrawl Committee',
+// 'Question Writer', 'Web Developer', and so on. Roles are documents, not a fixed
+// list, so editors add new ones from Studio (the team member's 'Roles' field has
+// 'Create new') without a code change. A person may hold any number of roles,
+// including none.
+//
+// The type keeps its old name 'biobrawlRole' so existing role documents and every
+// reference to them keep working; only the Studio title changed when HelixEd and
+// BioBrawl roles were merged into one list.
+//
+// The websites treat the titles 'Teacher', 'TA' and 'Mascot' specially (course
+// instructor cards, school/subjects/bio requirements), so keep those spellings.
 export const biobrawlRoleType = defineType({
   name: 'biobrawlRole',
-  title: 'BioBrawl Role',
+  title: 'Role',
   type: 'document',
   fields: [
     defineField({
       name: 'title',
       title: 'Title',
       type: 'string',
-      description: "Shown as the group heading on the websites, e.g. 'Question Writers'.",
+      description:
+        "Shown as the filter label and group heading on the websites, e.g. 'Question Writers'. Keep 'Teacher', 'TA' and 'Mascot' spelled exactly like that.",
       validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: 'showOnBiobrawl',
+      title: 'Show on BioBrawl site',
+      type: 'boolean',
+      initialValue: false,
+      description:
+        "Tick for BioBrawl roles (e.g. BioBrawl Committee, Question Writer). People with this role then appear in the BioBrawl site's team section, grouped under this title.",
     }),
     defineField({
       name: 'sortOrder',
@@ -36,7 +52,10 @@ export const biobrawlRoleType = defineType({
     },
   ],
   preview: {
-    select: {title: 'title', sortOrder: 'sortOrder'},
-    prepare: ({title, sortOrder}) => ({title, subtitle: `Sort order ${sortOrder ?? 999}`}),
+    select: {title: 'title', sortOrder: 'sortOrder', bb: 'showOnBiobrawl'},
+    prepare: ({title, sortOrder, bb}) => ({
+      title,
+      subtitle: [`Sort order ${sortOrder ?? 999}`, bb ? 'BioBrawl site' : null].filter(Boolean).join(', '),
+    }),
   },
 })
