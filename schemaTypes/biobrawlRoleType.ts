@@ -10,7 +10,7 @@ import {defineField, defineType} from 'sanity'
 // reference to them keep working; only the Studio title changed when HelixEd and
 // BioBrawl roles were merged into one list.
 //
-// The websites treat the titles 'Teacher', 'TA' and 'Mascot' specially (course
+// The websites treat the titles 'Teacher', 'TA' and 'Good Kitty' (the mascot, formerly 'Mascot') specially (course
 // instructor cards, school/subjects/bio requirements), so keep those spellings.
 export const biobrawlRoleType = defineType({
   name: 'biobrawlRole',
@@ -22,7 +22,7 @@ export const biobrawlRoleType = defineType({
       title: 'Title',
       type: 'string',
       description:
-        "Shown as the filter label and group heading on the websites, e.g. 'Question Writers'. Keep 'Teacher', 'TA' and 'Mascot' spelled exactly like that.",
+        "Shown as the filter label and group heading on the websites, e.g. 'Question Writers'. Keep 'Teacher', 'TA' and 'Good Kitty' (the mascot) spelled exactly like that.",
       validation: (rule) => rule.required(),
     }),
     defineField({
